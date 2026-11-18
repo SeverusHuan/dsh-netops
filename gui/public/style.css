@@ -279,3 +279,5 @@ td.num { font-variant-numeric: tabular-nums; }
 
 .row-bad td { color: var(--bad); }
 
+
+.head-actions { display: inline-flex; gap: 8px; align-items: center; }

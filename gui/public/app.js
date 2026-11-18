@@ -4,6 +4,9 @@ const state = {
   status: null,
   lastRun: null,
   running: false,
+  saveDir: null,
+  lastPayload: null,
+  lastBatch: null,
 }
 
 init()
@@ -49,6 +52,9 @@ function wire() {
     event.target.value = ''
   })
   $('run-batch').addEventListener('click', runBatch)
+  $('pick-dir').addEventListener('click', chooseSaveDir)
+  $('save-excel').addEventListener('click', () => saveCurrentExcel('single'))
+  $('save-batch-excel').addEventListener('click', () => saveCurrentExcel('batch'))
 
   const dropzone = $('dropzone')
   dropzone.addEventListener('dragover', (event) => {
@@ -146,6 +152,9 @@ function setRunning(running) {
 
 function renderResult(data) {
   $('result').classList.remove('hidden')
+  if (data?.runId) {
+    state.lastPayload = { runId: data.runId, findings: data.findings ?? [], failures: data.failures ?? [] }
+  }
   const finding = (data.findings && data.findings[0]) ?? null
 
   $('r-name').textContent = finding ? (finding.hostname || finding.id) : '巡检失败'
@@ -482,6 +491,8 @@ function setProgress(completed, total) {
 }
 
 function renderBatchResults(job) {
+  state.lastBatch = job
+  $('save-batch-excel').disabled = false
   const table = $('batch-table')
   table.textContent = ''
   const thead = document.createElement('thead')
@@ -581,4 +592,93 @@ async function upload(url, buffer) {
     body: buffer,
   })
   return parse(response)
+}
+
+/* ---------------- 导出 Excel ---------------- */
+
+async function chooseSaveDir() {
+  if (typeof window.showDirectoryPicker !== 'function') {
+    showError('这个浏览器不支持「选择目录」（需要 Edge/Chrome 86+）；不选也没关系，保存时会走系统另存为/下载')
+    return
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' })
+    state.saveDir = handle
+    $('save-dir').textContent = `保存到：${handle.name}`
+  } catch (error) {
+    if (error?.name !== 'AbortError') showError(`选择目录失败：${error.message}`)
+  }
+}
+
+async function saveCurrentExcel(kind) {
+  const payload = kind === 'batch' ? state.lastBatch : state.lastPayload
+  if (!payload || !payload.runId) {
+    showError('还没有可保存的巡检结果')
+    return
+  }
+
+  const filename = `巡检_${payload.runId}.xlsx`
+  try {
+    const blob = await fetchExcel(payload)
+    const saved = await writeBlob(blob, filename)
+    if (saved) $('save-dir').textContent = `已保存：${saved}`
+  } catch (error) {
+    if (error?.name === 'AbortError') return
+    showError(`保存失败：${error.message}`)
+  }
+}
+
+async function fetchExcel(payload) {
+  const response = await fetch('/api/export.xlsx', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      runId: payload.runId,
+      findings: payload.findings ?? [],
+      failures: payload.failures ?? [],
+    }),
+  })
+  if (!response.ok) {
+    let message = `导出失败（HTTP ${response.status}）`
+    try {
+      const data = await response.json()
+      if (data?.error) message = data.error
+    } catch {}
+    throw new Error(message)
+  }
+  return response.blob()
+}
+
+async function writeBlob(blob, filename) {
+  if (state.saveDir) {
+    const handle = await state.saveDir.getFileHandle(filename, { create: true })
+    const writable = await handle.createWritable()
+    await writable.write(blob)
+    await writable.close()
+    return `${state.saveDir.name}\\${filename}`
+  }
+
+  if (typeof window.showSaveFilePicker === 'function') {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: filename,
+      types: [
+        {
+          description: 'Excel 工作簿',
+          accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] },
+        },
+      ],
+    })
+    const writable = await handle.createWritable()
+    await writable.write(blob)
+    await writable.close()
+    return handle.name
+  }
+
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 4000)
+  return filename
 }

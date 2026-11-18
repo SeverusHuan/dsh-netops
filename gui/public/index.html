@@ -16,6 +16,8 @@
       </div>
       <div class="env">
         <div class="env" id="env"></div>
+        <span class="chip" id="save-dir">保存到：浏览器下载</span>
+        <button class="ghost" id="pick-dir">选择保存目录</button>
         <button class="ghost" id="quit" title="关闭本地服务">退出</button>
       </div>
     </header>
@@ -53,7 +55,12 @@
     </section>
 
     <section class="card">
-      <h2>批量巡检（Excel） <button class="ghost" id="download-template">下载模板</button></h2>
+      <h2>批量巡检（Excel）
+        <span class="head-actions">
+          <button class="ghost" id="download-template">下载模板</button>
+          <button class="ghost" id="save-batch-excel" disabled>结果存为 Excel</button>
+        </span>
+      </h2>
       <div class="dropzone" id="dropzone">
         <input type="file" id="file" accept=".xlsx" hidden>
         <div class="drop-text">把填好的 Excel 拖到这里，或 <button class="link" id="pick">选择文件</button></div>
@@ -77,7 +84,12 @@
     </section>
 
     <section class="card hidden" id="result">
-      <h2>巡检结果 <button class="ghost" id="open-report">查看报告</button></h2>
+      <h2>巡检结果
+        <span class="head-actions">
+          <button class="ghost" id="save-excel">保存为 Excel</button>
+          <button class="ghost" id="open-report">查看报告</button>
+        </span>
+      </h2>
       <div class="summary">
         <span class="name" id="r-name">—</span>
         <span class="meta" id="r-meta"></span>

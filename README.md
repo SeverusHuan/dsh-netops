@@ -167,6 +167,16 @@ powershell -ExecutionPolicy Bypass -File scripts\build-gui.ps1
 默认并发 3 台（`concurrency`，太激进会被设备限流），一次最多 50 台（`maxDevicesPerRun`）。
 表头也能识别英文（`ip / username / password / protocol`）；认不出表头时按列序 A=IP、B=用户名、C=密码、D=登录方式。
 
+### 导出 Excel
+
+- 每次巡检都会自动在 `runs/<runId>/` 下留一份 `result.xlsx`（单台和批量都有）；
+- 面板结果区有 **保存为 Excel**：弹系统「另存为」（或直接写进你选的目录）；
+- 右上角 **选择保存目录** 用浏览器目录授权，选一次之后所有导出都直接写进去，不再弹窗；
+- 列：设备、IP、协议、型号、版本、序列号、运行时长(小时)、CPU(%)、内存(%)、风扇、电源、最高温度(℃)、磁盘(%)、关注项；失败的设备也会占一行，备注里写明失败原因。
+
+> 目录选择用的是 File System Access API，需要 Edge/Chrome 86+ 且页面在 `127.0.0.1`（满足安全上下文）。
+> 不支持时自动退回系统「另存为」或浏览器下载。
+
 ## 目录结构
 
 ```

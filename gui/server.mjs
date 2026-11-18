@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildTemplate, parseDeviceSheet } from '../lib/devices-sheet.js'
+import { buildRunSheet } from '../lib/export-sheet.js'
 import { inspectDevices } from '../lib/inspect.js'
 import { resolveOptions } from '../lib/options.js'
 import { createStore } from '../lib/store.js'
@@ -80,6 +81,15 @@ export function createGuiServer({ rootDir } = {}) {
     if (req.method === 'POST' && pathname === '/api/inspect') {
       const body = await readJson(req)
       return sendJson(res, 200, await inspect(body))
+    }
+
+    if (req.method === 'POST' && pathname === '/api/export.xlsx') {
+      const body = await readJson(req, 4 * 1024 * 1024)
+      const findings = Array.isArray(body.findings) ? body.findings : []
+      const failures = Array.isArray(body.failures) ? body.failures : []
+      if (findings.length + failures.length === 0) throw new Error('没有可导出的结果')
+      const runId = String(body.runId ?? 'inspect').replace(/[^A-Za-z0-9._-]/g, '_')
+      return sendBuffer(res, buildRunSheet({ findings, failures }), XLSX_MIME, `netops-${runId}.xlsx`)
     }
 
     if (req.method === 'POST' && pathname === '/api/inspect-batch') {
