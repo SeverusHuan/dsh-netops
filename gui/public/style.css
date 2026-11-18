@@ -173,8 +173,7 @@ button.ghost:hover:not(:disabled) { color: var(--text); border-color: #3a4757; }
 .paths { margin-top: 16px; font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 .paths code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: #9fb3c8; }
 
-.history { display: flex; flex-direction: column; gap: 6px; }
-.run {
+.history { display: flex; flex-direction: column; gap: 6px; }.run {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 12px;
@@ -214,3 +213,69 @@ dialog pre {
   font: 12px/1.6 ui-monospace, Consolas, "Cascadia Mono", monospace;
   white-space: pre-wrap; color: #c7d3e0;
 }
+
+/* ---------- 批量巡检 ---------- */
+.dropzone {
+  border: 1px dashed #33415a;
+  border-radius: 12px;
+  padding: 22px 18px;
+  text-align: center;
+  background: rgba(76, 141, 255, 0.03);
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone.drag { border-color: var(--accent); background: rgba(76, 141, 255, 0.1); }
+.drop-text { color: var(--text); font-size: 13px; }
+.drop-hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+button.link {
+  background: none; border: none; padding: 0; color: var(--accent);
+  font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+
+.notice {
+  margin-top: 14px; font-size: 13px; color: var(--muted);
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.notice .ok { color: var(--ok); }
+.notice .bad { color: var(--bad); }
+
+.table-wrap {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 420px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th {
+  position: sticky; top: 0; background: #131922; color: var(--muted);
+  font-weight: 600; letter-spacing: 0.3px; z-index: 1;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--panel-2); }
+tbody tr.clickable { cursor: pointer; }
+td.num { font-variant-numeric: tabular-nums; }
+
+.progress {
+  margin-top: 14px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.progress .bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #4c8dff, #6ee7ff);
+  transition: width 0.4s ease;
+}
+
+.pill {
+  display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.pill.ok { color: var(--ok); border-color: rgba(53, 208, 127, 0.35); }
+.pill.bad { color: var(--bad); border-color: rgba(255, 92, 92, 0.35); }
+.pill.warn { color: var(--warn); border-color: rgba(255, 176, 32, 0.35); }
+
+.row-bad td { color: var(--bad); }
+

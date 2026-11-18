@@ -153,6 +153,20 @@ powershell -ExecutionPolicy Bypass -File scripts\build-gui.ps1
 
 数据目录优先级：`--root` > 环境变量 `NETOPS_HOME` > `gui/gui.config.json` > `~/dsh-netops`。
 
+### 批量巡检（Excel）
+
+面板里的「批量巡检」卡片：
+
+1. 点 **下载模板**，拿到 `netops-devices-template.xlsx`；
+2. 按行填 `IP地址 / 端口 / 用户名 / 密码 / 登录方式`——端口可留空（SSH 默认 22、Telnet 默认 23），
+   登录方式填 `ssh` 或 `telnet`；以 `#` 或「说明」开头的行会被忽略，可以当备注；
+3. 把文件拖回页面，预览识别结果（有问题的行标红、不参与巡检）；
+4. 点 **开始批量巡检**，进度条实时显示完成数，结束后是横向对比表；
+5. 一次批量巡检生成**一份**报告，所有设备都在同一个 `runs/<runId>/` 下。
+
+默认并发 3 台（`concurrency`，太激进会被设备限流），一次最多 50 台（`maxDevicesPerRun`）。
+表头也能识别英文（`ip / username / password / protocol`）；认不出表头时按列序 A=IP、B=用户名、C=密码、D=登录方式。
+
 ## 目录结构
 
 ```
@@ -178,7 +192,7 @@ assets / locale / docs      图标、界面文案、插件详情
 
 - [x] M1 只读巡检（H3C Comware）+ 报告
 - [x] 独立巡检面板（exe / 本地页面）
-- [ ] M1.5 批量巡检（表单里一次填多台）
+- [x] M1.5 批量巡检（Excel 模板导入 + 并发 + 进度）
 - [ ] M2 配置下发：模板 + 变量 → 渲染预览 → 备份 → 串行下发 → 回读
 - [ ] M3 配置编写页面（设备清单、模板、预览、运行记录）
 - [ ] M4 安全设备网页截图巡检

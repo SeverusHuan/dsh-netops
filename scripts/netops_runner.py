@@ -17,11 +17,32 @@ job.json:
 """
 
 import json
+import os
 import sys
 import time
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 
 warnings.filterwarnings("ignore")
+
+
+def safe_name(text):
+    return "".join(char if char.isalnum() or char in "._-" else "_" for char in str(text))
+
+
+def write_partial(options, record):
+    """每台设备一完成就落一个文件，面板据此显示进度。"""
+    directory = options.get("partialDir")
+    if not directory:
+        return
+    try:
+        os.makedirs(directory, exist_ok=True)
+        path = os.path.join(directory, safe_name(record.get("id")) + ".json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump({"id": record.get("id"), "ok": record.get("ok")}, handle, ensure_ascii=False)
+    except Exception:  # noqa: BLE001 - 进度文件写失败不影响巡检
+        pass
+
 
 
 def clean_prompt(prompt):
@@ -91,6 +112,7 @@ def run_device(device, commands, options):
             except Exception:  # noqa: BLE001
                 pass
     record["elapsedSec"] = round(time.time() - started, 1)
+    write_partial(options, record)
     return record
 
 
@@ -108,8 +130,14 @@ def main():
     devices = job.get("devices") or []
 
     results = []
-    for device in devices:
-        results.append(run_device(device, commands, options))
+    workers = int(options.get("concurrency") or 1)
+    workers = max(1, min(workers, len(devices) or 1))
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda device: run_device(device, commands, options), devices))
+    else:
+        for device in devices:
+            results.append(run_device(device, commands, options))
 
     payload = {
         "ok": True,

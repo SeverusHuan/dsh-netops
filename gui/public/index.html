@@ -52,6 +52,30 @@
       </div>
     </section>
 
+    <section class="card">
+      <h2>批量巡检（Excel） <button class="ghost" id="download-template">下载模板</button></h2>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file" accept=".xlsx" hidden>
+        <div class="drop-text">把填好的 Excel 拖到这里，或 <button class="link" id="pick">选择文件</button></div>
+        <div class="drop-hint">列：IP地址 · 端口（可留空） · 用户名 · 密码 · 登录方式（ssh / telnet）</div>
+      </div>
+      <div id="import-summary" class="hidden"></div>
+      <div class="table-wrap hidden" id="preview-wrap">
+        <table id="preview"></table>
+      </div>
+      <div class="actions">
+        <button class="primary" id="run-batch" disabled>开始批量巡检</button>
+        <span class="hint" id="batch-hint"></span>
+      </div>
+      <div class="progress hidden" id="progress">
+        <div class="bar" id="bar"></div>
+      </div>
+      <div class="table-wrap hidden" id="batch-wrap">
+        <table id="batch-table"></table>
+      </div>
+      <div class="alerts" id="batch-alerts"></div>
+    </section>
+
     <section class="card hidden" id="result">
       <h2>巡检结果 <button class="ghost" id="open-report">查看报告</button></h2>
       <div class="summary">

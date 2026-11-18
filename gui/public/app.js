@@ -38,6 +38,30 @@ function wire() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target.matches('input') && !state.running) runInspect()
   })
+
+  $('download-template').addEventListener('click', () => {
+    window.location.href = '/api/template.xlsx'
+  })
+  $('pick').addEventListener('click', () => $('file').click())
+  $('file').addEventListener('change', (event) => {
+    const file = event.target.files?.[0]
+    if (file) importFile(file)
+    event.target.value = ''
+  })
+  $('run-batch').addEventListener('click', runBatch)
+
+  const dropzone = $('dropzone')
+  dropzone.addEventListener('dragover', (event) => {
+    event.preventDefault()
+    dropzone.classList.add('drag')
+  })
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'))
+  dropzone.addEventListener('drop', (event) => {
+    event.preventDefault()
+    dropzone.classList.remove('drag')
+    const file = event.dataTransfer?.files?.[0]
+    if (file) importFile(file)
+  })
 }
 
 function renderEnv(status) {
@@ -327,4 +351,234 @@ async function parse(response) {
   }
   if (!response.ok) throw new Error(data?.error ?? `请求失败（HTTP ${response.status}）`)
   return data
+}
+
+/* ---------------- 批量巡检 ---------------- */
+
+const batch = { devices: [], errors: [], timer: null }
+
+async function importFile(file) {
+  if (!/\.xlsx$/i.test(file.name)) {
+    showError('请选择 .xlsx 文件（模板里的「下载模板」可以直接用）')
+    return
+  }
+  $('batch-hint').textContent = '解析中…'
+  try {
+    const buffer = await file.arrayBuffer()
+    const data = await upload('/api/devices/import', buffer)
+    batch.devices = Array.isArray(data.devices) ? data.devices : []
+    batch.errors = Array.isArray(data.errors) ? data.errors : []
+    renderPreview()
+  } catch (error) {
+    showError(`导入失败：${error.message}`)
+  } finally {
+    $('batch-hint').textContent = ''
+  }
+}
+
+function renderPreview() {
+  const summary = $('import-summary')
+  summary.classList.remove('hidden')
+  summary.className = 'notice'
+  summary.textContent = ''
+
+  const ok = document.createElement('span')
+  ok.className = batch.devices.length ? 'ok' : 'bad'
+  ok.textContent = `识别到 ${batch.devices.length} 台设备`
+  summary.append(ok)
+
+  if (batch.errors.length > 0) {
+    const bad = document.createElement('span')
+    bad.className = 'bad'
+    bad.textContent = `${batch.errors.length} 行被跳过`
+    summary.append(bad)
+  }
+
+  const wrap = $('preview-wrap')
+  const table = $('preview')
+  table.textContent = ''
+  wrap.classList.toggle('hidden', batch.devices.length === 0 && batch.errors.length === 0)
+
+  const thead = document.createElement('thead')
+  thead.append(rowEl(['th', 'th', 'th', 'th', 'th', 'th'], ['行', 'IP 地址', '端口', '用户名', '登录方式', '状态']))
+  const tbody = document.createElement('tbody')
+
+  for (const device of batch.devices) {
+    const tr = rowEl(
+      ['td', 'td', 'td', 'td', 'td', 'td'],
+      [device.row, device.host, device.port ?? '默认', device.username, device.protocol, `待巡检`],
+    )
+    tbody.append(tr)
+  }
+
+  for (const error of batch.errors) {
+    const tr = rowEl(['td', 'td', 'td', 'td', 'td', 'td'], [error.row, error.host ?? '-', '-', '-', '-', error.message])
+    tr.className = 'row-bad'
+    tbody.append(tr)
+  }
+
+  table.append(thead, tbody)
+  $('run-batch').disabled = batch.devices.length === 0
+}
+
+async function runBatch() {
+  if (batch.devices.length === 0) return
+  $('run-batch').disabled = true
+  $('batch-hint').textContent = '启动中…'
+  $('batch-table').textContent = ''
+  $('batch-wrap').classList.add('hidden')
+  $('batch-alerts').textContent = ''
+  hideError()
+
+  try {
+    const data = await postJson('/api/inspect-batch', {
+      devices: batch.devices,
+      checks: selectedChecks(),
+    })
+    setProgress(0, data.total)
+    $('progress').classList.remove('hidden')
+    pollBatch(data.batchId)
+  } catch (error) {
+    showError(error.message)
+    $('run-batch').disabled = false
+    $('batch-hint').textContent = ''
+  }
+}
+
+function pollBatch(batchId) {
+  if (batch.timer) clearInterval(batch.timer)
+  batch.timer = setInterval(async () => {
+    try {
+      const job = await getJson(`/api/batch/${encodeURIComponent(batchId)}`)
+      setProgress(job.completed, job.total)
+      if (job.status === 'running') {
+        $('batch-hint').textContent = `巡检中… ${job.completed}/${job.total}`
+        return
+      }
+
+      clearInterval(batch.timer)
+      batch.timer = null
+      $('batch-hint').textContent = ''
+      $('run-batch').disabled = false
+
+      if (job.status === 'error') {
+        showError(`批量巡检失败：${job.error}`)
+        return
+      }
+
+      renderBatchResults(job)
+    } catch (error) {
+      clearInterval(batch.timer)
+      batch.timer = null
+      $('run-batch').disabled = false
+      showError(`查询进度失败：${error.message}`)
+    }
+  }, 1200)
+}
+
+function setProgress(completed, total) {
+  const pct = total > 0 ? Math.round((completed / total) * 100) : 0
+  $('bar').style.width = `${pct}%`
+}
+
+function renderBatchResults(job) {
+  const table = $('batch-table')
+  table.textContent = ''
+  const thead = document.createElement('thead')
+  thead.append(
+    rowEl(
+      ['th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th'],
+      ['设备', 'IP', '型号', '运行时长', 'CPU', '内存', '风扇', '温度', '磁盘', '关注'],
+    ),
+  )
+  const tbody = document.createElement('tbody')
+
+  for (const finding of job.findings ?? []) {
+    const tr = rowEl(
+      ['td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td'],
+      [
+        finding.hostname || finding.id,
+        finding.host,
+        finding.model ?? '-',
+        uptime(finding.uptimeHours),
+        pct(finding.cpu?.last5m),
+        pct(finding.memory?.usedPct),
+        fans(finding.fans),
+        maxTemp(finding.temps),
+        pct(finding.disk?.usedPct),
+        String(finding.alerts?.length ?? 0),
+      ],
+    )
+    if ((finding.alerts?.length ?? 0) > 0) tr.className = 'clickable'
+    tr.addEventListener('click', () => job.runId && showReport(job.runId))
+    tbody.append(tr)
+  }
+
+  for (const failure of job.failures ?? []) {
+    const tr = rowEl(['td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td'], [
+      failure.id,
+      failure.host,
+      '-',
+      '-',
+      '-',
+      '-',
+      '-',
+      '-',
+      '-',
+      failure.error,
+    ])
+    tr.className = 'row-bad'
+    tbody.append(tr)
+  }
+
+  table.append(thead, tbody)
+  $('batch-wrap').classList.remove('hidden')
+
+  const alerts = $('batch-alerts')
+  alerts.textContent = ''
+  for (const finding of job.findings ?? []) {
+    for (const alert of finding.alerts ?? []) {
+      const item = document.createElement('div')
+      item.className = `alert ${alert.severity}`
+      const tag = document.createElement('span')
+      tag.className = 'tag'
+      tag.textContent = { critical: '严重', warn: '告警', info: '提示' }[alert.severity] ?? alert.severity
+      const text = document.createElement('span')
+      text.textContent = `${finding.hostname || finding.id}：${alert.message}`
+      item.append(tag, text)
+      alerts.append(item)
+    }
+  }
+
+  if (job.reportPath) {
+    const paths = document.createElement('div')
+    paths.className = 'paths'
+    const code = document.createElement('code')
+    code.textContent = job.reportPath
+    const button = document.createElement('button')
+    button.className = 'ghost'
+    button.textContent = '查看报告'
+    button.addEventListener('click', () => showReport(job.runId))
+    paths.append(document.createTextNode('报告：'), code, button)
+    alerts.append(paths)
+  }
+}
+
+function rowEl(tags, cells) {
+  const tr = document.createElement('tr')
+  cells.forEach((value, index) => {
+    const cell = document.createElement(tags[index] ?? 'td')
+    cell.textContent = String(value ?? '')
+    tr.append(cell)
+  })
+  return tr
+}
+
+async function upload(url, buffer) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+    body: buffer,
+  })
+  return parse(response)
 }

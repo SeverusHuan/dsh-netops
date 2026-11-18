@@ -20,3 +20,7 @@ devices.json
 .vscode/
 .idea/
 .DS_Store
+
+# 临时测试文件
+_*.xlsx
+

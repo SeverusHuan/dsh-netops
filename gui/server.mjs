@@ -2,9 +2,10 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildTemplate, parseDeviceSheet } from '../lib/devices-sheet.js'
+import { inspectDevices } from '../lib/inspect.js'
 import { resolveOptions } from '../lib/options.js'
 import { createStore } from '../lib/store.js'
-import { inspectDevices } from '../lib/inspect.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC_DIR = path.join(HERE, 'public')
@@ -25,12 +26,15 @@ const MIME = {
   '.png': 'image/png',
 }
 
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
 // 没有 DSH 的 subprocess 服务时，runner 会自己退回 child_process
 const ctx = { get: () => undefined }
 
 export function createGuiServer({ rootDir } = {}) {
   const options = resolveOptions(rootDir ? { rootDir } : {})
   const store = createStore(options)
+  const batches = new Map()
 
   const server = http.createServer((req, res) => {
     route(req, res).catch((error) => {
@@ -58,13 +62,36 @@ export function createGuiServer({ rootDir } = {}) {
         devices: listDevices(),
         checks: DEFAULT_CHECKS,
         thresholds: options.thresholds,
+        concurrency: options.concurrency,
+        maxDevicesPerRun: options.maxDevicesPerRun,
         runs: recentRuns(8),
       })
+    }
+
+    if (req.method === 'GET' && pathname === '/api/template.xlsx') {
+      return sendBuffer(res, buildTemplate(), XLSX_MIME, 'netops-devices-template.xlsx')
+    }
+
+    if (req.method === 'POST' && pathname === '/api/devices/import') {
+      const buffer = await readBuffer(req, 8 * 1024 * 1024)
+      return sendJson(res, 200, parseDeviceSheet(buffer))
     }
 
     if (req.method === 'POST' && pathname === '/api/inspect') {
       const body = await readJson(req)
       return sendJson(res, 200, await inspect(body))
+    }
+
+    if (req.method === 'POST' && pathname === '/api/inspect-batch') {
+      const body = await readJson(req)
+      return sendJson(res, 200, startBatch(body))
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/batch/')) {
+      const batchId = decodeURIComponent(pathname.slice('/api/batch/'.length))
+      const job = batches.get(batchId)
+      if (!job) return sendJson(res, 404, { error: `没有这个批次：${batchId}` })
+      return sendJson(res, 200, job)
     }
 
     if (req.method === 'GET' && pathname === '/api/runs') {
@@ -89,17 +116,8 @@ export function createGuiServer({ rootDir } = {}) {
     const host = String(body.host ?? '').trim()
     if (!host) throw new Error('请填写设备 IP 地址')
 
-    const device = {
-      id: String(body.id ?? host).trim() || host,
-      host,
-      port: body.port ? Number(body.port) : undefined,
-      protocol: body.protocol === 'telnet' ? 'telnet' : 'ssh',
-      username: String(body.username ?? options.username ?? ''),
-      password: String(body.password ?? ''),
-    }
-
     const result = await inspectDevices(ctx, { options, store }, {
-      inlineDevices: [device],
+      inlineDevices: [buildAdhocDevice(body, host)],
       checks: body.checks,
     })
 
@@ -114,6 +132,55 @@ export function createGuiServer({ rootDir } = {}) {
       failures: result.failures,
       runnerErrors: result.runnerErrors,
     }
+  }
+
+  function startBatch(body = {}) {
+    const rows = Array.isArray(body.devices) ? body.devices : []
+    if (rows.length === 0) throw new Error('没有可巡检的设备，请先导入表格')
+    if (rows.length > options.maxDevicesPerRun) {
+      throw new Error(`一次最多巡检 ${options.maxDevicesPerRun} 台，当前 ${rows.length} 台`)
+    }
+
+    const devices = rows.map((row, index) => buildAdhocDevice(row, String(row.host ?? '').trim(), index))
+    const batchId = `batch-${Date.now().toString(36)}`
+    const job = {
+      batchId,
+      status: 'running',
+      total: devices.length,
+      completed: 0,
+      startedAt: new Date().toISOString(),
+      runId: null,
+      reportPath: null,
+      findings: [],
+      failures: [],
+      runnerErrors: [],
+      error: null,
+    }
+    batches.set(batchId, job)
+
+    inspectDevices(ctx, { options, store }, {
+      inlineDevices: devices,
+      checks: body.checks,
+      onProgress: ({ completed }) => {
+        job.completed = completed
+      },
+    })
+      .then((result) => {
+        job.findings = result.findings.map(compactFinding)
+        job.failures = result.failures
+        job.runnerErrors = result.runnerErrors
+        job.runId = result.runId
+        job.reportPath = result.reportPath
+        job.completed = result.total
+        job.elapsedMs = result.elapsedMs
+        job.status = 'done'
+      })
+      .catch((error) => {
+        job.status = 'error'
+        job.error = String(error?.message ?? error)
+      })
+
+    return { batchId, total: devices.length }
   }
 
   function listDevices() {
@@ -177,6 +244,17 @@ const DEFAULT_CHECKS = [
   { id: 'disk', label: '磁盘' },
 ]
 
+function buildAdhocDevice(row, host, index = 0) {
+  return {
+    id: String(row.id ?? host ?? `device-${index + 1}`).trim(),
+    host,
+    port: row.port ? Number(row.port) : undefined,
+    protocol: row.protocol === 'telnet' ? 'telnet' : 'ssh',
+    username: String(row.username ?? ''),
+    password: String(row.password ?? ''),
+  }
+}
+
 function compactFinding(finding) {
   return {
     id: finding.id,
@@ -229,6 +307,34 @@ function sendFile(res, name) {
     'content-length': body.length,
   })
   res.end(body)
+}
+
+function sendBuffer(res, body, contentType, filename) {
+  res.writeHead(200, {
+    'content-type': contentType,
+    'content-disposition': `attachment; filename="${filename}"`,
+    'cache-control': 'no-store',
+    'content-length': body.length,
+  })
+  res.end(body)
+}
+
+function readBuffer(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > limit) {
+        reject(new Error('文件太大'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+    req.on('error', reject)
+  })
 }
 
 function readJson(req, limit = 256 * 1024) {
