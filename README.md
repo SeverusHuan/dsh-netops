@@ -1,7 +1,8 @@
 # dsh-netops
 
 Network device inspection for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`).
-只读巡检网络设备：CPU、内存、风扇、电源、温度、磁盘、运行时长，SSH 与 Telnet 都支持，每次巡检留一份可追溯的报告。
+只读巡检网络设备：CPU、内存、风扇、电源、温度、磁盘、运行时长，SSH 与 Telnet 都支持，
+覆盖 **华三（H3C）/ 华为（Huawei）/ 思科（Cisco）**，每次巡检留一份可追溯的报告。
 
 [![dsh-plugin](https://img.shields.io/badge/dsh-plugin-blue)](https://github.com/topics/dsh-plugin)
 
@@ -13,7 +14,26 @@ Network device inspection for [DeepSeek Harness](https://github.com/deepseek-ai/
 - **只读**：不改任何配置，不进入 system-view。
 - **SSH / Telnet 同一份清单**：设备记录里写 `protocol` 即可，Telnet 走 Netmiko 的 telnet 通道。
 - **原始输出可复查**：`runs/<runId>/raw/<设备>.json` 保存每条命令的原文，解析出问题能对回去。
-- **厂商可扩展**：命令集在 `profiles/<platform>.json`，解析器在 `lib/parsers/<platform>.js`；目前有 H3C Comware。
+- **厂商可扩展**：命令集在 `profiles/<platform>.json`，解析器在 `lib/parsers/<platform>.js`。
+
+## 支持的厂商
+
+| 厂商 | `platform` | 命令风格 | 验证程度 |
+|---|---|---|---|
+| 华三 H3C | `h3c_comware` | `display version` / `display cpu-usage` | **真机验证**（HCL 上 S5820V2-54QS-GE、S6850） |
+| 华为 Huawei | `huawei_vrp` | `display version` / `display cpu-usage` | 解析器用真实格式样本验证，**待真机确认** |
+| 思科 Cisco | `cisco_ios` | `show version` / `show processes cpu` | 解析器用真实格式样本验证，**待真机确认** |
+
+单台巡检右上角有「厂商」下拉；批量巡检在 Excel 里多一列「厂商」（填 华三/华为/思科，可留空默认华三）。
+同一台设备的命令只跑一次（思科的 `show env all` 同时提供风扇、电源、温度），不同厂商的风扇/电源/温度判定口径统一在 `lib/parsers/evaluate.js`。
+
+解析器回归测试：
+
+```sh
+npm test        # node test/parsers.test.mjs，36 项断言
+```
+
+`test/fixtures/h3c` 是 HCL 上抓下来的真实输出，`huawei` / `cisco` 是按官方输出格式构造的样本。
 
 ## 安装
 
@@ -158,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-gui.ps1
 面板里的「批量巡检」卡片：
 
 1. 点 **下载模板**，拿到 `netops-devices-template.xlsx`；
-2. 按行填 `IP地址 / 端口 / 用户名 / 密码 / 登录方式`——端口可留空（SSH 默认 22、Telnet 默认 23），
+2. 按行填 `IP地址 / 端口 / 用户名 / 密码 / 登录方式 / 厂商`——端口可留空（SSH 默认 22、Telnet 默认 23），
    登录方式填 `ssh` 或 `telnet`；以 `#` 或「说明」开头的行会被忽略，可以当备注；
 3. 把文件拖回页面，预览识别结果（有问题的行标红、不参与巡检）；
 4. 点 **开始批量巡检**，进度条实时显示完成数，结束后是横向对比表；
@@ -186,7 +206,11 @@ lib/store.js             设备清单读取
 lib/inspect.js           巡检编排：生成任务 → 执行 → 解析 → 报告
 lib/runner.js            起 Python 执行器（ctx.subprocess，失败退回 child_process）
 lib/report.js            Markdown / CSV / 摘要表格
-lib/parsers/h3c_comware.js  设备输出 → 结构化指标 + 告警判定
+lib/parsers/h3c_comware.js  华三：设备输出 → 结构化指标
+lib/parsers/huawei_vrp.js   华为：display 系列解析
+lib/parsers/cisco_ios.js    思科：show 系列解析
+lib/parsers/evaluate.js     三家共用的阈值判定（CPU/内存/磁盘/风扇/电源/温度/运行时长）
+lib/parsers/_common.js      解析小工具（uptime、容量、固定宽度表格）
 profiles/h3c_comware.json   命令集、登录参数、检查项映射
 scripts/netops_runner.py    本地执行器（Netmiko，SSH 与 Telnet）
 assets / locale / docs      图标、界面文案、插件详情

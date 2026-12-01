@@ -1,0 +1,5 @@
+FAN 1 is OK
+FAN 2 is OK
+POWER SUPPLY 1 is OK
+TEMPERATURE is OK
+Temperature Value: 32 Degree Celsius

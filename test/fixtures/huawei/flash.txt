@@ -1,0 +1,3 @@
+Directory of flash:/
+
+  Total capacity: 1024M bytes, available: 512M bytes

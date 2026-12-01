@@ -1,10 +1,13 @@
 {
   "name": "dsh-netops",
-  "version": "0.4.1",
-  "description": "Read-only network device inspection for DeepSeek Harness: CPU, memory, fans, power, temperature, disk and uptime over SSH or Telnet, with per-run reports and a standalone desktop panel.",
+  "version": "0.5.0",
+  "description": "Read-only network device inspection for DeepSeek Harness: CPU, memory, fans, power, temperature, disk and uptime over SSH or Telnet for H3C, Huawei and Cisco devices, with per-run reports and a standalone desktop panel.",
   "license": "MIT",
   "type": "module",
   "main": "./index.js",
+  "scripts": {
+    "test": "node test/parsers.test.mjs"
+  },
   "bin": {
     "dsh-netops-gui": "gui/launch.mjs"
   },
@@ -18,6 +21,7 @@
     "index.js",
     "gui",
     "lib",
+    "test",
     "profiles",
     "scripts",
     "cordis.patch.yml",

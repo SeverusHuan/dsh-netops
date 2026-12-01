@@ -1,0 +1,16 @@
+Directory of flash:
+   0 drw-           - Nov 18 2026 14:21:15   diagfile
+   1 -rw-         735 Nov 18 2026 14:38:30   hostkey
+   2 -rw-        1578 Nov 18 2026 14:38:16   ifindex.dat
+   3 -rw-       21632 Nov 18 2026 14:21:15   licbackup
+   4 drw-           - Nov 18 2026 14:21:15   license
+   5 -rw-       21632 Nov 18 2026 14:21:15   licnormal
+   6 drw-           - Nov 18 2026 14:21:15   logfile
+   7 -rw-           0 Nov 18 2026 14:21:15   s5820v2_5830v2-cmw710-boot-a7514.bin
+   8 -rw-           0 Nov 18 2026 14:21:15   s5820v2_5830v2-cmw710-system-a7514.bin
+   9 drw-           - Nov 18 2026 14:21:15   seclog
+  10 -rw-         591 Nov 18 2026 14:38:31   serverkey
+  11 -rw-        6282 Nov 18 2026 14:38:16   startup.cfg
+  12 -rw-      114202 Nov 18 2026 14:38:16   startup.mdb
+
+1046512 KB total (1046296 KB free)

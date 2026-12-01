@@ -1,0 +1,4 @@
+Slot 1:
+  Device name      : S5720-28X-SI-AC
+  Device serial number : 210235G7JXYZ
+  Manufacturing date   : 2017-09-12

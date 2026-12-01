@@ -1,0 +1,43 @@
+{
+  "platform": "cisco_ios",
+  "vendor": "Cisco",
+  "description": "思科 IOS / IOS-XE（show 系列命令）",
+  "netmiko": {
+    "ssh": "cisco_ios",
+    "telnet": "cisco_ios_telnet"
+  },
+  "defaultPort": {
+    "ssh": 22,
+    "telnet": 23
+  },
+  "commands": {
+    "version": "show version",
+    "inventory": "show inventory",
+    "cpu": "show processes cpu | include CPU utilization",
+    "memory": "show memory statistics",
+    "environment": "show env all",
+    "flash": "dir flash:",
+    "interfaces": "show ip interface brief"
+  },
+  "aliases": {
+    "fan": "environment",
+    "power": "environment"
+  },
+  "checks": {
+    "identity": ["version", "inventory"],
+    "uptime": ["version"],
+    "cpu": ["cpu"],
+    "memory": ["memory"],
+    "fan": ["environment"],
+    "power": ["environment"],
+    "thermal": ["environment"],
+    "disk": ["flash"],
+    "interfaces": ["interfaces"]
+  },
+  "thresholds": {
+    "cpu": 80,
+    "memory": 80,
+    "disk": 85,
+    "uptimeHours": 24
+  }
+}

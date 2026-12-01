@@ -1,0 +1,1 @@
+CPU utilization for five seconds: 5%/0%; one minute: 6%; five minutes: 7%

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Network operations",
-    "description": "Inspect network devices over SSH or Telnet for uptime, CPU, memory, fans, power, temperature, and disk usage, and produce a traceable report; template-based batch configuration comes next."
+    "description": "Inspect H3C, Huawei and Cisco network devices over SSH or Telnet for uptime, CPU, memory, fans, power, temperature, and disk usage, and produce a traceable report; template-based batch configuration comes next."
   }
 }

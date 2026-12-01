@@ -1,0 +1,4 @@
+Huawei Versatile Routing Platform Software
+VRP (R) software, Version 5.170 (S5720 V200R011C10SPC600)
+Copyright (C) 2012-2017 Huawei Technologies Co., Ltd.
+HUAWEI S5720-28X-SI-AC Routing Switch uptime is 12 weeks, 3 days, 4 hours, 5 minutes

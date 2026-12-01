@@ -2,7 +2,12 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildTemplate, parseDeviceSheet } from '../lib/devices-sheet.js'
+import {
+  PLATFORM_LABELS,
+  buildTemplate,
+  normalizePlatform,
+  parseDeviceSheet,
+} from '../lib/devices-sheet.js'
 import { buildRunSheet } from '../lib/export-sheet.js'
 import { inspectDevices } from '../lib/inspect.js'
 import { resolveOptions } from '../lib/options.js'
@@ -62,6 +67,7 @@ export function createGuiServer({ rootDir } = {}) {
         username: options.username,
         devices: listDevices(),
         checks: DEFAULT_CHECKS,
+        platforms: Object.keys(PLATFORM_LABELS).map((id) => ({ id, label: PLATFORM_LABELS[id] })),
         thresholds: options.thresholds,
         concurrency: options.concurrency,
         maxDevicesPerRun: options.maxDevicesPerRun,
@@ -255,11 +261,14 @@ const DEFAULT_CHECKS = [
 ]
 
 function buildAdhocDevice(row, host, index = 0) {
+  const platform = normalizePlatform(row.platform)
+  if (platform === null) throw new Error(`不认识的厂商：${row.platform}（只能是 华三 / 华为 / 思科）`)
   return {
     id: String(row.id ?? host ?? `device-${index + 1}`).trim(),
     host,
     port: row.port ? Number(row.port) : undefined,
     protocol: row.protocol === 'telnet' ? 'telnet' : 'ssh',
+    platform,
     username: String(row.username ?? ''),
     password: String(row.password ?? ''),
   }

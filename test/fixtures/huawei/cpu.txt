@@ -1,0 +1,3 @@
+CPU Usage Stat. Cycle: 60 (Second)
+CPU Usage            : 12% Max: 91%
+CPU Usage Max: 91%

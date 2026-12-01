@@ -1,0 +1,24 @@
+H3C Comware Software, Version 7.1.075, Alpha 7571
+Copyright (c) 2004-2017 New H3C Technologies Co., Ltd. All rights reserved.
+H3C S5820V2-54QS-GE uptime is 0 weeks, 0 days, 0 hours, 36 minutes
+Last reboot reason: User reboot
+Boot image: flash:/s5820v2_5830v2-cmw710-boot-a7514.bin
+Boot image version: 7.1.075, Alpha 7571
+  Compiled Sep 20 2017 16:00:00
+Boot image: flash:/s5820v2_5830v2-cmw710-system-a7514.bin
+Boot image version: 7.1.075, Alpha 7571
+  Compiled Sep 20 2017 16:00:00
+
+Slot 1:
+S5820V2-54QS-GE with 2 Processors
+BOARD TYPE: S5820V2-54QS-GE
+DRAM:  384M bytes
+FLASH: 1024M bytes
+PCB 1 Version: VER.C
+Bootrom Version: 908
+CPLD 1 Version: 002
+CPLD 2 Version: 002
+Release Version: H3C S5820V2-54QS-GE
+Patch Version: None
+Reboot Cause: User reboot
+[SubSlot 0] 48SFP Plus+4QSFP Plus

@@ -1,0 +1,9 @@
+System temperature information (degree centigrade):
+-------------------------------------
+Slot  Sensor    Temperature LowerLimit WarningLimit AlarmLimit
+ 0/1  Inflow  1   30           -5          66          76            
+ 0/1  Outflow 1   33           -5          66          76            
+ 0/1  Outflow 2   37           -5          66          76            
+ 0/1  Hotspot 1   39           -5          66          76            
+ 0/1  Hotspot 2   42           -5          66          76            
+ 0/1  Hotspot 3   44           -5          66          76            

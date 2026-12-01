@@ -121,6 +121,7 @@ async function runInspect() {
     host,
     port: $('port').value.trim() || undefined,
     protocol: $('protocol').value,
+    platform: $('platform').value,
     username: $('username').value.trim(),
     password: $('password').value,
     checks: selectedChecks(),
@@ -409,19 +410,35 @@ function renderPreview() {
   wrap.classList.toggle('hidden', batch.devices.length === 0 && batch.errors.length === 0)
 
   const thead = document.createElement('thead')
-  thead.append(rowEl(['th', 'th', 'th', 'th', 'th', 'th'], ['行', 'IP 地址', '端口', '用户名', '登录方式', '状态']))
+  thead.append(
+    rowEl(
+      ['th', 'th', 'th', 'th', 'th', 'th', 'th'],
+      ['行', 'IP 地址', '端口', '厂商', '用户名', '登录方式', '状态'],
+    ),
+  )
   const tbody = document.createElement('tbody')
 
   for (const device of batch.devices) {
     const tr = rowEl(
-      ['td', 'td', 'td', 'td', 'td', 'td'],
-      [device.row, device.host, device.port ?? '默认', device.username, device.protocol, `待巡检`],
+      ['td', 'td', 'td', 'td', 'td', 'td', 'td'],
+      [
+        device.row,
+        device.host,
+        device.port ?? '默认',
+        platformLabel(device.platform),
+        device.username,
+        device.protocol,
+        '待巡检',
+      ],
     )
     tbody.append(tr)
   }
 
   for (const error of batch.errors) {
-    const tr = rowEl(['td', 'td', 'td', 'td', 'td', 'td'], [error.row, error.host ?? '-', '-', '-', '-', error.message])
+    const tr = rowEl(
+      ['td', 'td', 'td', 'td', 'td', 'td', 'td'],
+      [error.row, error.host ?? '-', '-', '-', '-', '-', error.message],
+    )
     tr.className = 'row-bad'
     tbody.append(tr)
   }
@@ -498,18 +515,19 @@ function renderBatchResults(job) {
   const thead = document.createElement('thead')
   thead.append(
     rowEl(
-      ['th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th'],
-      ['设备', 'IP', '型号', '运行时长', 'CPU', '内存', '风扇', '温度', '磁盘', '关注'],
+      ['th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th', 'th'],
+      ['设备', 'IP', '厂商', '型号', '运行时长', 'CPU', '内存', '风扇', '温度', '磁盘', '关注'],
     ),
   )
   const tbody = document.createElement('tbody')
 
   for (const finding of job.findings ?? []) {
     const tr = rowEl(
-      ['td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td'],
+      ['td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td'],
       [
         finding.hostname || finding.id,
         finding.host,
+        platformLabel(finding.platform),
         finding.model ?? '-',
         uptime(finding.uptimeHours),
         pct(finding.cpu?.last5m),
@@ -526,18 +544,10 @@ function renderBatchResults(job) {
   }
 
   for (const failure of job.failures ?? []) {
-    const tr = rowEl(['td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td'], [
-      failure.id,
-      failure.host,
-      '-',
-      '-',
-      '-',
-      '-',
-      '-',
-      '-',
-      '-',
-      failure.error,
-    ])
+    const tr = rowEl(
+      ['td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td', 'td'],
+      [failure.id, failure.host, '-', '-', '-', '-', '-', '-', '-', '-', failure.error],
+    )
     tr.className = 'row-bad'
     tbody.append(tr)
   }
@@ -682,3 +692,6 @@ async function writeBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 4000)
   return filename
 }
+
+const PLATFORM_LABELS = { h3c_comware: '华三', huawei_vrp: '华为', cisco_ios: '思科' }
+function platformLabel(id) { return PLATFORM_LABELS[id] ?? id ?? '-' }

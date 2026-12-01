@@ -1,0 +1,2 @@
+FAN1  present  [Normal]
+FAN2  present  [Normal]

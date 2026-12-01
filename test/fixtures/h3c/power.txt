@@ -1,0 +1,4 @@
+Device Info on Slot 1:
+Device ID.  Status
+ 1          Normal
+ 2          Normal

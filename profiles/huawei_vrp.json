@@ -1,0 +1,41 @@
+{
+  "platform": "huawei_vrp",
+  "vendor": "Huawei",
+  "description": "华为 VRP V5/V8（display 系列命令）",
+  "netmiko": {
+    "ssh": "huawei",
+    "telnet": "huawei_telnet"
+  },
+  "defaultPort": {
+    "ssh": 22,
+    "telnet": 23
+  },
+  "commands": {
+    "version": "display version",
+    "inventory": "display device manufacture-info",
+    "cpu": "display cpu-usage",
+    "memory": "display memory-usage",
+    "fan": "display fan",
+    "power": "display power",
+    "environment": "display environment",
+    "flash": "dir flash:/",
+    "interfaces": "display interface brief"
+  },
+  "checks": {
+    "identity": ["version", "inventory"],
+    "uptime": ["version"],
+    "cpu": ["cpu"],
+    "memory": ["memory"],
+    "fan": ["fan"],
+    "power": ["power"],
+    "thermal": ["environment"],
+    "disk": ["flash"],
+    "interfaces": ["interfaces"]
+  },
+  "thresholds": {
+    "cpu": 80,
+    "memory": 80,
+    "disk": 85,
+    "uptimeHours": 24
+  }
+}
